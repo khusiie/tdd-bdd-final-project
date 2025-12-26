@@ -31,6 +31,8 @@ from service.models import Product, Category, db
 from service import app
 from tests.factories import ProductFactory
 
+logger = logging.getLogger(__name__)
+
 DATABASE_URI = os.getenv(
     "DATABASE_URI", "postgresql://postgres:postgres@localhost:5432/postgres"
 )
@@ -72,7 +74,12 @@ class TestProductModel(unittest.TestCase):
 
     def test_create_a_product(self):
         """It should Create a product and assert that it exists"""
-        product = Product(name="Fedora", description="A red hat", price=12.50, available=True, category=Category.CLOTHS)
+        product = Product(
+            name="Fedora",
+            description="A red hat",
+            price=12.50,
+            available=True,
+            category=Category.CLOTHS)
         self.assertEqual(str(product), "<Product Fedora id=[None]>")
         self.assertTrue(product is not None)
         self.assertEqual(product.id, None)
@@ -101,6 +108,166 @@ class TestProductModel(unittest.TestCase):
         self.assertEqual(new_product.available, product.available)
         self.assertEqual(new_product.category, product.category)
 
-    #
-    # ADD YOUR TEST CASES HERE
-    #
+    def test_read_a_product(self):
+        """It should Read a Product"""
+        # Create a product using ProductFactory
+        product = ProductFactory()
+        logger.info("Product created: %s", product)
+
+        # Set ID to None and create the product
+        product.id = None
+        product.create()
+
+        # Assert that the product ID is not None
+        self.assertIsNotNone(product.id)
+
+        # Fetch the product back from the database
+        found_product = Product.find(product.id)
+
+        # Assert the properties of the found product are correct
+        self.assertEqual(found_product.id, product.id)
+        self.assertEqual(found_product.name, product.name)
+        self.assertEqual(found_product.description, product.description)
+        self.assertEqual(found_product.price, product.price)
+        self.assertEqual(found_product.available, product.available)
+        self.assertEqual(found_product.category, product.category)
+
+    def test_update_a_product(self):
+        """It should Update a Product"""
+        # Create a product using ProductFactory
+        product = ProductFactory()
+        logger.info("Product before create: %s", product)
+
+        # Set ID to None and create the product
+        product.id = None
+        product.create()
+        logger.info("Product after create: %s", product)
+
+        # Assert that the product ID is not None
+        self.assertIsNotNone(product.id)
+        original_id = product.id
+
+        # Update the description property
+        new_description = "Updated description for testing"
+        product.description = new_description
+        product.update()
+
+        # Assert that the id remains the same and description is updated
+        self.assertEqual(product.id, original_id)
+        self.assertEqual(product.description, new_description)
+
+        # Fetch all products from the database
+        products = Product.all()
+
+        # Assert there is only one product in the system
+        self.assertEqual(len(products), 1)
+
+        # Assert the fetched product has the original id but updated
+        # description
+        self.assertEqual(products[0].id, original_id)
+        self.assertEqual(products[0].description, new_description)
+
+    def test_delete_a_product(self):
+        """It should Delete a Product"""
+        # Create a product using ProductFactory and save it
+        product = ProductFactory()
+        product.create()
+
+        # Assert there is one product in the database
+        self.assertEqual(len(Product.all()), 1)
+
+        # Delete the product from the database
+        product.delete()
+
+        # Assert the product has been successfully deleted
+        self.assertEqual(len(Product.all()), 0)
+
+    def test_list_all_products(self):
+        """It should List all Products in the database"""
+        # Retrieve all products and assert there are none initially
+        products = Product.all()
+        self.assertEqual(len(products), 0)
+
+        # Create five products and save them to the database
+        for _ in range(5):
+            product = ProductFactory()
+            product.create()
+
+        # Fetch all products from the database again
+        products = Product.all()
+
+        # Assert the count is 5
+        self.assertEqual(len(products), 5)
+
+    def test_find_by_name(self):
+        """It should Find a Product by Name"""
+        # Create a batch of 5 products and save them to the database
+        products = ProductFactory.create_batch(5)
+        for product in products:
+            product.create()
+
+        # Retrieve the name of the first product
+        first_product_name = products[0].name
+
+        # Count how many products have that name
+        expected_count = len(
+            [p for p in products if p.name == first_product_name])
+
+        # Retrieve products from the database with the specified name
+        found_products = Product.find_by_name(first_product_name)
+
+        # Assert the count matches
+        self.assertEqual(found_products.count(), expected_count)
+
+        # Assert each product's name matches the expected name
+        for product in found_products:
+            self.assertEqual(product.name, first_product_name)
+
+    def test_find_by_availability(self):
+        """It should Find Products by Availability"""
+        # Create a batch of 10 products and save them to the database
+        products = ProductFactory.create_batch(10)
+        for product in products:
+            product.create()
+
+        # Retrieve the availability of the first product
+        first_product_availability = products[0].available
+
+        # Count how many products have that availability
+        expected_count = len(
+            [p for p in products if p.available == first_product_availability])
+
+        # Retrieve products from the database with the specified availability
+        found_products = Product.find_by_availability(
+            first_product_availability)
+
+        # Assert the count matches
+        self.assertEqual(found_products.count(), expected_count)
+
+        # Assert each product's availability matches
+        for product in found_products:
+            self.assertEqual(product.available, first_product_availability)
+
+    def test_find_by_category(self):
+        """It should Find Products by Category"""
+        # Create a batch of 10 products and save them to the database
+        products = ProductFactory.create_batch(10)
+        for product in products:
+            product.create()
+
+        # Retrieve the category of the first product
+        first_product_category = products[0].category
+
+        # Count how many products have that category
+        expected_count = len(
+            [p for p in products if p.category == first_product_category])
+
+        # Retrieve products from the database with the specified category
+        found_products = Product.find_by_category(first_product_category)
+
+        # Assert the count matches
+        self.assertEqual(found_products.count(), expected_count)
+
+        # Assert each product's category matches
+        for product in found_products:
+            self.assertEqual(product.category, first_product_category)

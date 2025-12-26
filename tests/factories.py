@@ -27,8 +27,44 @@ class ProductFactory(factory.Factory):
 
     class Meta:
         """Maps factory to data model"""
-
         model = Product
 
     id = factory.Sequence(lambda n: n)
-   ## Add code to create Fake Products 
+
+    # Product name from predefined choices
+    name = FuzzyChoice(
+        choices=[
+            "Hat",
+            "Pants",
+            "Shirt",
+            "Apple",
+            "Banana",
+            "Pots",
+            "Towels",
+            "Ford",
+            "Chevy",
+            "Hammer",
+            "Wrench"
+        ]
+    )
+
+    # Random text description using Faker
+    description = factory.Faker("text")
+
+    # Price between 0.5 and 2000.0 with 2 decimal places
+    price = FuzzyDecimal(0.5, 2000.0, 2)
+
+    # Random boolean for availability
+    available = FuzzyChoice(choices=[True, False])
+
+    # Random category from enum
+    category = FuzzyChoice(
+        choices=[
+            Category.UNKNOWN,
+            Category.CLOTHS,
+            Category.FOOD,
+            Category.HOUSEWARES,
+            Category.AUTOMOTIVE,
+            Category.TOOLS,
+        ]
+    )
